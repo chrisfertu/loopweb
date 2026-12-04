@@ -11,6 +11,7 @@ import {
 import { useAudioEngine } from '../hooks/useAudioEngine';
 import { useTimer, formatTime } from '../hooks/useTimer';
 import { DEFAULT_SOUND } from '../content/sounds';
+import { ringSand } from '../geometry/sandInput';
 
 // Two contexts over one provider:
 // - TimerStateContext: selection, pickers, handlers and timerState. Memoised,
@@ -155,6 +156,7 @@ export function TimerProvider({ children }) {
     if (due > lastBellRef.current) {
       lastBellRef.current = due;
       audio.playBell();
+      ringSand();
     }
   }, [elapsedSeconds, timerState, bellEnabled, bellInterval, audio]);
 
@@ -180,6 +182,7 @@ export function TimerProvider({ children }) {
     onSetBellEnabled: handleSetBellEnabled,
     onSetBellInterval: handleSetBellInterval,
     onClosePickers: closePickers,
+    soundSpectrum: audio.spectrum,
   }), [
     timerState,
     duration,
@@ -201,6 +204,7 @@ export function TimerProvider({ children }) {
     handleSetBellEnabled,
     handleSetBellInterval,
     closePickers,
+    audio.spectrum,
   ]);
 
   const tickValue = useMemo(

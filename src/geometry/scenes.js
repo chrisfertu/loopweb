@@ -305,5 +305,21 @@ export const PLAYER = {
   glow: 0.02,
 };
 
-export const withSession = (scene, running) => (running ? { ...scene, pace: 1.1, opacity: 0.64, glow: 0.035 } : scene);
+// A second background for the player, on trial (/player?sand): sand on a
+// vibrating plate, moved by the sound that is playing (sand.js). Its anchor
+// is a square that fits the screen.
+export const PLAYER_SAND = {
+  id: 'player',
+  shape: 'sand',
+  anchor: 'player-sand',
+  // Dimmer on phones, where the lines run right behind the digits.
+  mobile: { opacity: 0.36 },
+  breathe: still,
+  colors: [TINT.paper, TINT.glow],
+  opacity: 0.5,
+  thickness: 0.008,
+  glow: 0.02,
+};
+
+export const withSession = (scene, running) => (running ? { ...scene, pace: 1.1, opacity: scene.opacity * 1.28, glow: 0.035 } : scene);
 

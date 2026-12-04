@@ -15,7 +15,7 @@
 //          Group 900 is ambient dust and never moves.
 //
 // Keys are strings, e.g. 'logo:1', 'clock', 'lotus:16', 'bell:8,2,0'.
-// 'clock', 'flowspiral', 'intervals' and 'pulse' are live: the field redraws
+// 'clock', 'flowspiral', 'intervals', 'pulse' and 'sand' are live: the field redraws
 // them every frame.
 
 import ringSvg from './logo/ring.svg?raw';
@@ -28,6 +28,7 @@ import { layoutClock, writeClock } from './clock';
 import { writeSpiral } from './flowspiral';
 import { intervalsState, layoutIntervals, writeIntervals } from './intervals';
 import { layoutPulse, pulseState, writePulse } from './pulse';
+import { writeSandAtRest } from './sand';
 
 export { METATRON_NODES };
 
@@ -42,7 +43,7 @@ export const DUST_GROUP = 900;
 export const DUST_FRACTION = 0.07;
 
 // Brightness for cloud-heavy shapes; stroke shapes derive theirs from length.
-const GAIN = { point: 0.22, plate: 1.2, brownian: 1.4, dust: 1.6, phyllotaxis: 1.3, cutout: 1.3, clock: 1.1, flowspiral: 4.2, intervals: 1.3, pulse: 1.4 };
+const GAIN = { point: 0.22, plate: 1.2, brownian: 1.4, dust: 1.6, phyllotaxis: 1.3, cutout: 1.3, clock: 1.1, flowspiral: 4.2, intervals: 1.3, pulse: 1.4, sand: 3.4 };
 
 // mulberry32: small deterministic PRNG so shapes are identical on every load.
 export function rng(seed) {
@@ -923,6 +924,10 @@ export function buildShape(key, count) {
   } else if (name === 'flowspiral') {
     // The spiral at rest; the field redraws it every frame (flowspiral.js).
     writeSpiral(pos, meta, body);
+    cloudShare = 1;
+  } else if (name === 'sand') {
+    // Sand at rest in silence; the field moves it every frame (sand.js).
+    writeSandAtRest(pos, meta, body);
     cloudShare = 1;
   } else if (name === 'intervals') {
     // Three bells, the session a third of the way round (intervals.js).

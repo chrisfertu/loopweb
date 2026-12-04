@@ -10,13 +10,14 @@
 // play button becomes pause, mute and stop.
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, m as motion } from 'framer-motion';
 import { useTimerContext } from '../contexts/TimerContext';
 import { formatTime } from '../hooks/useTimer';
 import GeometryField from '../geometry/GeometryField';
 import { GeometryAnchor, SceneTrigger } from '../geometry/components';
-import { PLAYER, withSession } from '../geometry/scenes';
+import { PLAYER, PLAYER_SAND, withSession } from '../geometry/scenes';
+import { setSandSound } from '../geometry/sandInput';
 import Digits from '../components/landing/stage/Digits';
 import { BellIcon, MuteIcon, PauseIcon, PlayIcon, SoundIcon, StopIcon, UnmuteIcon } from '../components/landing/stage/icons';
 import { APP_STORE_URL } from '../components/landing/links';
@@ -167,13 +168,24 @@ const Player = () => {
     onToggleMute,
     onToggleSoundPicker,
     onToggleBellPicker,
+    soundSpectrum,
   } = useTimerContext();
 
   const [durationIndex, setDurationIndex] = useState(DEFAULT_INDEX);
   const isActive = timerState === 'running' || timerState === 'paused';
   const isRunning = timerState === 'running';
 
-  const scene = useMemo(() => withSession(PLAYER, isRunning), [isRunning]);
+  // On trial: /player?sand puts sand on a vibrating plate behind the timer
+  // in place of the spiral. The sound that is chosen moves it, harder while
+  // a session runs; a muted sound is silence.
+  const [params] = useSearchParams();
+  const sand = params.has('sand');
+  const scene = useMemo(() => withSession(sand ? PLAYER_SAND : PLAYER, isRunning), [sand, isRunning]);
+  useEffect(() => {
+    if (!sand) return;
+    const heard = isRunning && isMuted ? { type: 'silence' } : selectedSound;
+    setSandSound(heard, isRunning ? 1 : 0.6, isRunning ? soundSpectrum : null);
+  }, [sand, selectedSound, isRunning, isMuted, soundSpectrum]);
 
   const handlePlay = () => {
     const opt = DURATION_OPTIONS[durationIndex];
@@ -184,7 +196,7 @@ const Player = () => {
     <div className="player-page">
       <GeometryField />
       <SceneTrigger scene={scene} className="absolute inset-0" aria-hidden="true">
-        <GeometryAnchor name="player" className="player-anchor" />
+        <GeometryAnchor name={sand ? 'player-sand' : 'player'} className={sand ? 'player-anchor-sand' : 'player-anchor'} />
       </SceneTrigger>
 
       <div className="relative z-10 flex h-full w-full flex-col items-center overflow-hidden">

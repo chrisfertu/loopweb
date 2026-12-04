@@ -22,6 +22,7 @@ import { clockState, layoutClock, writeClock } from './clock';
 import { writeSpiral } from './flowspiral';
 import { intervalsState, layoutIntervals, writeIntervals } from './intervals';
 import { layoutPulse, pulseState, writePulse } from './pulse';
+import { createSand, stepSand, writeSand } from './sand';
 import { SCENE_DEFAULTS, emitEvent, registry } from './registry';
 
 export { BREATH, SCENE_DEFAULTS, registerScene, updateScene, unregisterScene, registerAnchor, strike, setMotionPaused, onSceneChange } from './registry';
@@ -236,7 +237,7 @@ export function startField(canvas, { reducedMotion = false, onFail } = {}) {
   // A live figure is redrawn every frame it is on screen: the clock with the
   // time since it landed, the flowing spiral at its own pace, the interval
   // bells with the time since they landed (reporting each bell reached), the
-  // pulse at the pace its scene asks for.
+  // pulse at the pace its scene asks for, the sand as the sound moves it.
   const sinceLanded = (live) => (live.start == null ? 0 : clock - live.start);
   const LIVE = {
     clock: {
@@ -260,6 +261,15 @@ export function startField(canvas, { reducedMotion = false, onFail } = {}) {
       layout: layoutPulse,
       state: pulseState,
       write: (live, s, dt) => writePulse(live.shape.pos, live.shape.meta, live.layout, live.state, s.resolved.pulse, frozen() ? 0 : dt),
+    },
+    // The grains keep their places for as long as the figure is there, so
+    // they live in `layout`, which is made once.
+    sand: {
+      layout: (body) => createSand(body),
+      write: (live, s, dt) => {
+        stepSand(live.layout, frozen() ? 0 : dt);
+        writeSand(live.shape.pos, live.shape.meta, live.layout);
+      },
     },
   };
 

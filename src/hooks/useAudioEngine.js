@@ -11,6 +11,9 @@ const FADE_OUT_SECONDS = 3;
 const MUTE_TIME_CONSTANT = 0.04;
 const BUFFER_SIZE = 4096;
 const NOISE_TYPES = ['white', 'pink', 'brown', 'dark'];
+// The spectrum of what is playing, for the player's sand figure.
+const SPECTRUM_FFT = 4096;
+const SPECTRUM_SMOOTHING = 0.6;
 
 // Warmth bed under the binaural tones (iOS BinauralBed): two independent pink
 // noise streams, low-passed hard near 700 Hz and notched at the carrier, about
@@ -269,6 +272,7 @@ function wake(ctx) {
  *   pause() / resume()  suspend / resume the context (timer pause)
  *   setMuted(bool)      silence the sound without stopping it
  *   playBell()          interval bell (the Meditation Bell recording)
+ *   spectrum()          the sound's spectrum now, { bins, hzPerBin }, or null
  */
 export function useAudioEngine() {
   const ctxRef = useRef(null);
@@ -285,6 +289,8 @@ export function useAudioEngine() {
   const playIdRef = useRef(0);
   // The decoded bell (an AudioBuffer), or the promise of it.
   const bellBufferRef = useRef(null);
+  // Made on the first spectrum() call: { node, bins }.
+  const analyserRef = useRef(null);
 
   // Lazily create the context (first call happens inside a user gesture).
   const ensureContext = useCallback(() => {
@@ -548,6 +554,27 @@ export function useAudioEngine() {
     });
   }, [ensureContext]);
 
+  /**
+   * The spectrum of the sound (after mute, before the fades), or null while
+   * there is no context. The analyser is made on the first call, so a page
+   * that never asks pays nothing.
+   */
+  const spectrum = useCallback(() => {
+    const ctx = ctxRef.current;
+    const out = muteGainRef.current;
+    if (!ctx || !out) return null;
+    if (!analyserRef.current) {
+      const node = ctx.createAnalyser();
+      node.fftSize = SPECTRUM_FFT;
+      node.smoothingTimeConstant = SPECTRUM_SMOOTHING;
+      out.connect(node);
+      analyserRef.current = { node, bins: new Uint8Array(node.frequencyBinCount) };
+    }
+    const { node, bins } = analyserRef.current;
+    node.getByteFrequencyData(bins);
+    return { bins, hzPerBin: ctx.sampleRate / node.fftSize };
+  }, []);
+
   // Release the context when the owner unmounts (e.g. the landing page's
   // Listen engine on a route change). The player's engine lives at the root.
   useEffect(() => () => {
@@ -559,13 +586,14 @@ export function useAudioEngine() {
     muteGainRef.current = null;
     bedBufferRef.current = null;
     bellBufferRef.current = null;
+    analyserRef.current = null;
     isPlayingRef.current = false;
     pausedRef.current = false;
     if (ctx) quietly(ctx, 'close');
   }, [stopAll]);
 
   return useMemo(
-    () => ({ play, stop, pause, resume, setMuted, playBell }),
-    [play, stop, pause, resume, setMuted, playBell],
+    () => ({ play, stop, pause, resume, setMuted, playBell, spectrum }),
+    [play, stop, pause, resume, setMuted, playBell, spectrum],
   );
 }

@@ -189,6 +189,16 @@
     transform: translate(-50%, -50%);
   }
 
+  /* The sand's plate (/player?sand): a square that fits the screen. */
+  .player-anchor-sand {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(min(100vw, 100svh) * 0.94);
+    height: calc(min(100vw, 100svh) * 0.94);
+    transform: translate(-50%, -50%);
+  }
+
   /* ── Duration wheel: one value at a time, as in the app ── */
   .duration-wheel-wrapper {
     @apply relative;
